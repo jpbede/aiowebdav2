@@ -25,8 +25,8 @@ def normalize_path(path: str, *, directory: bool = False) -> str:
     Paths are taken literally, so percent escapes are kept. Only absolute URLs
     are decoded, because their paths are always percent-encoded.
     """
-    parsed = urlsplit(path)
-    path = unquote(parsed.path) if parsed.scheme else path
+    if (url_path := _absolute_url_path(path)) is not None:
+        path = unquote(url_path)
     trailing_slash = path.endswith("/")
 
     # normpath keeps exactly two leading slashes, so collapse them first
@@ -108,9 +108,17 @@ def _comparison_path(path: str) -> str:
 
 
 def _path_part(path: str) -> str:
-    # A path starting with "//" is not a network-path reference here, so only
-    # strip the authority from absolute URLs
+    url_path = _absolute_url_path(path)
+    return path if url_path is None else url_path
+
+
+def _absolute_url_path(path: str) -> str | None:
+    """Return the path of an absolute URL, or None for a plain remote path.
+
+    A path starting with "/" is never parsed as a URL: urlsplit would read
+    "//[04] Backups/" as a network-path reference with an IPv6 host and raise.
+    """
+    if path.startswith("/"):
+        return None
     parsed = urlsplit(path)
-    if parsed.scheme:
-        return parsed.path
-    return path
+    return parsed.path if parsed.scheme else None
