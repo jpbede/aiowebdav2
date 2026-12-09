@@ -177,6 +177,28 @@ async def test_exists(client: Client, responses: aiointercept) -> None:
     assert not await client.exists("/missing.txt")
 
 
+async def test_exists_bracketed_path(client: Client, responses: aiointercept) -> None:
+    """Test existence checks for paths with square brackets at the server root."""
+    responses.add(
+        "https://webdav.example.com/%5B04%5D%20Backups/%5B04%5D%20HA/",
+        "PROPFIND",
+        status=207,
+        body=b"""<?xml version="1.0" encoding="UTF-8"?>
+<d:multistatus xmlns:d="DAV:">
+    <d:response>
+        <d:href>/%5B04%5D%20Backups/%5B04%5D%20HA/</d:href>
+        <d:propstat>
+            <d:status>HTTP/1.1 200 OK</d:status>
+            <d:prop>
+                <d:resourcetype><d:collection/></d:resourcetype>
+            </d:prop>
+        </d:propstat>
+    </d:response>
+</d:multistatus>""",
+    )
+    assert await client.exists("/[04] Backups/[04] HA/")
+
+
 async def test_mkdir_delete_copy_move(client: Client, responses: aiointercept) -> None:
     """Test write-like WebDAV methods."""
     responses.add("https://webdav.example.com/new/", "MKCOL", status=201)

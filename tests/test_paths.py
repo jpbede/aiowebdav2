@@ -33,6 +33,9 @@ from aiowebdav2.exceptions import OptionNotValidError
         ("/Backups%2520Archive", {}, "/Backups%2520Archive"),
         ("/Backups Archive", {}, "/Backups Archive"),
         ("https://example.com/a%20b", {}, "/a b"),
+        ("/[04] Backups/[04] HA/", {}, "/[04] Backups/[04] HA/"),
+        ("//[04] Backups/", {}, "/[04] Backups/"),
+        ("https://example.com/%5B04%5D%20HA/", {}, "/[04] HA/"),
     ],
 )
 def test_normalize_path(path: str, kwargs: dict[str, bool], expected: str) -> None:
@@ -91,6 +94,18 @@ def test_basename(path: str, expected: str) -> None:
             "/Backups%20Archive/",
             "https://example.com/dav/Backups%2520Archive/",
         ),
+        (
+            "https://example.com/dav/",
+            "/",
+            "/[04] Backups/",
+            "https://example.com/dav/%5B04%5D%20Backups/",
+        ),
+        (
+            "https://example.com/dav/",
+            "/",
+            "//[04] Backups/",
+            "https://example.com/dav/%5B04%5D%20Backups/",
+        ),
     ],
 )
 def test_join_url(base_url: str, root: str, path: str, expected: str) -> None:
@@ -133,6 +148,18 @@ def test_join_url_rejects_relative_path_components(root: str, path: str) -> None
         ("/dav/root/c%3Afoo.txt", "/dav/root/", {}, "/c:foo.txt"),
         ("c%3Afoo.txt", "/dav/root/", {}, "/c:foo.txt"),
         ("/dav/my%20root/file.txt", "/dav/my root/", {}, "/file.txt"),
+        (
+            "/%5B04%5D%20Backups/%5B04%5D%20HA/",
+            "/",
+            {"directory": True},
+            "/[04] Backups/[04] HA/",
+        ),
+        (
+            "https://example.com/dav/root/%5B04%5D%20HA/",
+            "/dav/root/",
+            {"directory": True},
+            "/[04] HA/",
+        ),
     ],
 )
 def test_strip_base(
